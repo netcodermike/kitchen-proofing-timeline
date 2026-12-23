@@ -40,3 +40,22 @@ assert variant({"target": "2026-12-03T00:00Z", "recipes": touching})["conflictCo
 assert "offset" in variant({**sample, "target": "2026-12-03T00:15"}, 2)
 assert "requires" in variant({**sample, "recipes": [{**sample["recipes"][0], "steps": []}]}, 2)
 print("Sample, edge case and invalid input checks passed.")
+
+root = Path(__file__).resolve().parent
+with TemporaryDirectory() as directory:
+    path = Path(directory) / "case.json"
+    data = json.loads((root / "sample.json").read_text(encoding="utf-8"))
+    data.update({'recipes': [{'name': 'Roll', 'finishBeforeMinutes': 10, 'steps': [{'name': 'Rest', 'minutes': 30, 'equipment': 'tray'}]}]})
+    path.write_text(json.dumps(data), encoding="utf-8")
+    args = ['dotnet', 'bin/Release/net8.0/App.dll'] + [str(path)]
+    actual = json.loads(subprocess.check_output(args, cwd=root, timeout=30))
+    assert actual["leadMinutes"] == 40, actual
+    path.write_text("{" + json.dumps(next(iter(data))) + ":-1," + json.dumps(data)[1:], encoding="utf-8")
+    duplicate = subprocess.run(args, cwd=root, capture_output=True, timeout=30)
+    assert duplicate.returncode == 2 and b"Duplicate field" in duplicate.stderr, duplicate
+
+    data.update({'recipes': []})
+    path.write_text(json.dumps(data), encoding="utf-8")
+    bad = subprocess.run(args, cwd=root, capture_output=True, timeout=30)
+    assert bad.returncode == 2 and bad.stderr and not bad.stdout, bad
+print("leadMinutes and input validation passed.")

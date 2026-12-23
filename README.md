@@ -30,3 +30,9 @@ step. The sample uses fictional durations to demonstrate the scheduler.
 
 After building, run `python check.py` with Python 3.11 or newer.
 The checks cover the sample, edge cases, and invalid inputs.
+
+## Report field `leadMinutes`
+
+Minutes between the earliest required start and the target time, including early finish allowances.
+
+Every JSON object must have unique field names, including nested records.
